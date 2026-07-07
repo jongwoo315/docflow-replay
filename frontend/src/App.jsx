@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 const currency = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
@@ -21,18 +21,18 @@ function App() {
 
   const apiBase = import.meta.env.VITE_API_BASE ?? ''
 
-  const fetchJson = async (path) => {
+  const fetchJson = useCallback(async (path) => {
     const response = await fetch(`${apiBase}${path}`)
     if (!response.ok) {
       throw new Error(`Request failed: ${path}`)
     }
     return response.json()
-  }
+  }, [apiBase])
 
-  const refreshGate = async (runId) => {
+  const refreshGate = useCallback(async (runId) => {
     const gate = await fetchJson(`/api/runs/${runId}/publish-gate`)
     setPublishGate(gate)
-  }
+  }, [fetchJson])
 
   useEffect(() => {
     const load = async () => {
@@ -53,19 +53,19 @@ function App() {
     }
 
     load()
-  }, [])
+  }, [fetchJson])
 
   useEffect(() => {
     if (!selectedSourceId) return
     fetchJson(`/api/sources/${selectedSourceId}/config-diff`)
       .then(setConfigDiff)
       .catch((fetchError) => setError(fetchError.message))
-  }, [selectedSourceId])
+  }, [fetchJson, selectedSourceId])
 
   useEffect(() => {
     if (!selectedRunId) return
     refreshGate(selectedRunId).catch((fetchError) => setError(fetchError.message))
-  }, [selectedRunId])
+  }, [refreshGate, selectedRunId])
 
   const selectedRun = useMemo(
     () => runs.find((run) => run.id === selectedRunId),
